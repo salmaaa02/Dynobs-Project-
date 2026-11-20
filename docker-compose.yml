@@ -1,0 +1,73 @@
+# Full demo stack, no Proxmox needed:
+#   dynobs     discovers the fake inventory and writes Prometheus file_sd targets
+#   prometheus scrapes whatever dynobs puts in /targets (never edited by hand)
+#   grafana    provisioned datasource + dashboard
+#   node1..3   real node-exporters standing in for monitored machines
+#
+#   docker compose up -d --build
+#   open http://localhost:3000 (admin / admin), http://localhost:9090/targets
+name: dynobs
+
+x-node-exporter: &node
+  image: prom/node-exporter:v1.8.2
+  restart: unless-stopped
+
+services:
+  dynobs:
+    build: .
+    restart: unless-stopped
+    command: ["run", "-c", "/etc/dynobs/dynobs.demo.toml"]
+    volumes:
+      - ./config:/etc/dynobs:ro
+      - targets:/targets # written by dynobs, read by Prometheus
+      - data:/data # mock inventory + events.jsonl
+    ports:
+      - "9876:9876" # /metrics /targets /status /healthz
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      prometheus:
+        condition: service_started
+
+  prometheus:
+    image: prom/prometheus:v3.0.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - targets:/targets:ro
+      - promdata:/prometheus
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin # demo only: change for anything real
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+  node1:
+    <<: *node
+  node2:
+    <<: *node
+  node3:
+    <<: *node
+
+volumes:
+  targets:
+  data:
+  promdata:
+  grafanadata:

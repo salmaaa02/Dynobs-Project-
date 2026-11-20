@@ -1,0 +1,20 @@
+# No Docker, no Proxmox: run everything on this machine.
+#   make local-init && make local-once
+# probe = "assume" because nothing is really listening on the fake addresses.
+
+[engine]
+interval_seconds = 5
+events_file = ".local/events.jsonl"
+
+[output]
+file_sd = ".local/targets/dynobs.json"
+
+[server]
+listen = "127.0.0.1:9876"
+
+[onboarding]
+probe = "assume"
+
+[[connectors]]
+type = "mock"
+inventory = ".local/inventory.json"

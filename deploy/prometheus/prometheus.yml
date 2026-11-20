@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  # Everything dynobs manages. This job has NO static targets: the file is rewritten by
+  # dynobs and Prometheus picks changes up on its own (no reload, no restart).
+  # The `job` label comes from the file itself (node, windows, ...), set per target.
+  - job_name: dynobs-managed
+    file_sd_configs:
+      - files: ["/targets/*.json"]
+        refresh_interval: 10s
+
+  # Alternative integration (research comparison): pull targets over HTTP instead of a file.
+  # Same content, served by dynobs at /targets.
+  # - job_name: dynobs-managed-http
+  #   http_sd_configs:
+  #     - url: http://dynobs:9876/targets
+  #       refresh_interval: 10s
+
+  # Observe the observer: reconcile durations, coverage, drift, API calls...
+  - job_name: dynobs-self
+    static_configs:
+      - targets: ["dynobs:9876"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

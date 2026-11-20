@@ -1,0 +1,10 @@
+{
+  "resources": [
+    {"vmid": 100, "name": "web-1", "state": "running", "address": "node1", "os": "linux", "node": "pve1", "tags": ["web", "prod"]},
+    {"vmid": 101, "name": "db-1", "state": "running", "address": "node2", "os": "linux", "node": "pve1", "tags": ["db", "prod"]},
+    {"vmid": 102, "name": "batch-1", "state": "stopped", "address": "node3", "os": "linux", "node": "pve1", "tags": ["batch"]},
+    {"vmid": 103, "name": "ghost-1", "state": "running", "address": "10.99.0.9", "os": "linux", "node": "pve1", "tags": ["legacy"]},
+    {"vmid": 104, "name": "secret-1", "state": "running", "address": "node1", "os": "linux", "node": "pve1", "tags": ["nomonitor"]},
+    {"vmid": 105, "name": "nomad-1", "state": "running", "address": null, "os": "unknown", "node": "pve1", "tags": []}
+  ]
+}
