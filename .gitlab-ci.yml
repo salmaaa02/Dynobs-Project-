@@ -1,50 +1,50 @@
-name: ci
 
-on:
-  push:
-  pull_request:
+stages:
+  - test
+  - container
+  - terraform
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python: ["3.11", "3.12", "3.13"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-      - run: pip install -e ".[dev]"
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: pytest -q
+# 1. Python tests on multiple Python versions
+python_tests:
+  stage: test
+  image: python:${PYTHON_VERSION}
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.11", "3.12", "3.13"]
+  script:
+    - python --version
+    - pip install -e ".[dev]"
+    - ruff check .
+    - ruff format --check .
+    - pytest -q
 
-  container:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate compose file
-        run: docker compose config --quiet
-      - name: Build image
-        run: docker build -t dynobs:ci .
-      - name: Image starts
-        run: docker run --rm dynobs:ci --version
-      - name: Validate Prometheus config
-        # /targets is empty in CI: promtool only warns about the unmatched file_sd glob.
-        run: |
-          docker run --rm --entrypoint promtool \
-            -v "$PWD/deploy/prometheus/prometheus.yml:/p.yml:ro" \
-            prom/prometheus:v3.0.0 check config /p.yml
+# 2. Docker and Prometheus validation
+container:
+  stage: container
+  image: docker:27.5.1-cli
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+  script:
+    - docker compose config --quiet
+    - docker build -t dynobs:ci .
+    - docker run --rm dynobs:ci --version
+    - |
+      docker run --rm --entrypoint promtool \
+        -v "$CI_PROJECT_DIR/deploy/prometheus/prometheus.yml:/p.yml:ro" \
+        prom/prometheus:v3.0.0 check config /p.yml
 
-  terraform:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: terraform
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - run: terraform fmt -check
-      - run: terraform init -backend=false
-      - run: terraform validate
+# 3. Terraform validation
+terraform:
+  stage: terraform
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
+  script:
+    - cd terraform
+    - terraform fmt -check
+    - terraform init -backend=false
+    - terraform validate
