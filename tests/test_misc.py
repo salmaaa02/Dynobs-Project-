@@ -89,8 +89,8 @@ def test_cli_end_to_end_with_sim_and_report(tmp_path, capsys):
     inv, sd, ev = tmp_path / "inv.json", tmp_path / "t" / "sd.json", tmp_path / "ev.jsonl"
     cfg = tmp_path / "c.toml"
     cfg.write_text(
-        f'[engine]\nevents_file="{ev}"\n[output]\nfile_sd="{sd}"\n[onboarding]\nprobe="assume"\n'
-        f'[[connectors]]\ntype="mock"\ninventory="{inv}"\n'
+        f'[engine]\nevents_file="{ev.as_posix()}"\n[output]\nfile_sd="{sd.as_posix()}"\n[onboarding]\nprobe="assume"\n'
+        f'[[connectors]]\ntype="mock"\ninventory="{inv.as_posix()}"\n'
     )
     sim = ["sim", "--inventory", str(inv)]
     assert main([*sim, "add", "--name", "a", "--address", "h1"]) == 0
